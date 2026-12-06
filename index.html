@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부산 높이 탐정</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#eef6ff;--ink:#23324a;--main:#2f7de1;--main-d:#1f5fb3;--line:#cbdaf0;--ok:#2fa36b;--bad:#e05555;--gold:#f4b400}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:26px}
+  body{font-family:'Jua','Malgun Gothic','맑은 고딕',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;user-select:none;-webkit-user-select:none}
+  button{font-family:inherit;font-size:1rem;cursor:pointer;border:none;border-radius:18px;padding:.45em 1.1em}
+  .screen{display:none;min-height:100vh;padding:1rem;flex-direction:column;align-items:center}
+  .screen.on{display:flex}
+  h1{font-size:2.2rem;color:var(--main-d);margin:.4rem 0 .2rem;text-shadow:3px 3px 0 #d6e6ff}
+  .sub{font-size:.85rem;opacity:.75;margin-bottom:.8rem;text-align:center}
+  .card{background:#fff;border-radius:26px;box-shadow:0 6px 0 var(--line);padding:1rem 1.2rem;width:min(960px,100%);margin-bottom:1rem}
+  .card h2{font-size:1.05rem;margin-bottom:.5rem}
+  input[type=text]{font-family:inherit;font-size:1rem;padding:.35em .6em;border:3px solid var(--line);border-radius:16px;width:100%}
+  .choices{display:flex;flex-wrap:wrap;gap:.5rem}
+  .choice{background:#e6f0ff;color:var(--ink);font-size:.85rem}
+  .choice.sel{background:var(--main);color:#fff;box-shadow:0 4px 0 var(--main-d)}
+  .big{background:var(--main);color:#fff;font-size:1.25rem;padding:.5em 2em;box-shadow:0 6px 0 var(--main-d);margin-top:.4rem}
+  .big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--main-d)}
+  .gray{background:#e4eaf3;color:var(--ink);box-shadow:0 6px 0 var(--line)}
+  .guide{display:flex;gap:.8rem;align-items:center;background:#fff8e1;border-radius:22px;box-shadow:0 5px 0 #f0dd9c;padding:.7rem 1rem;width:min(960px,100%);margin-bottom:1rem;font-size:.85rem;line-height:1.55}
+  .guide .face{flex:none;line-height:0}
+  .guide b{color:#b26b00}
+  .map{display:flex;flex-direction:column;gap:.6rem}
+  .lvrow{display:grid;grid-template-columns:7.5em 1fr 1fr;gap:.6rem;align-items:stretch}
+  .lvtag{display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:18px;color:#fff;font-size:.85rem;text-align:center;line-height:1.3;padding:.3rem}
+  .lvtag small{font-size:.65rem;opacity:.9}
+  .spot{background:#f3f8ff;border-radius:18px;padding:.5rem;text-align:center;font-size:.8rem;border:3px solid transparent}
+  .spot .lv{font-size:.65rem;opacity:.7}
+  .spot .ic{font-size:1.6rem}
+
+  /* 게임 */
+  .top{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;width:min(1100px,100%);margin-bottom:.5rem}
+  .badge{background:#fff;border-radius:16px;padding:.2em .7em;box-shadow:0 4px 0 var(--line);font-size:.8rem}
+  .wrap{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;width:min(1100px,100%)}
+  .scene{flex:1 1 560px;background:#fff;border-radius:24px;box-shadow:0 6px 0 var(--line);padding:.5rem;min-width:300px}
+  .scene svg{width:100%;height:auto;display:block}
+  .panel{flex:1 1 360px;display:flex;flex-direction:column;gap:.6rem;min-width:300px}
+  .steps{display:flex;gap:.4rem}
+  .steps span{flex:1;text-align:center;font-size:.7rem;padding:.25em;border-radius:12px;background:#e4eaf3;opacity:.6}
+  .steps span.on{background:var(--main);color:#fff;opacity:1}
+  .steps span.done{background:var(--ok);color:#fff;opacity:1}
+  .box{background:#fff;border-radius:22px;box-shadow:0 5px 0 var(--line);padding:.8rem 1rem}
+  .box h3{font-size:.95rem;margin-bottom:.4rem}
+  .q{font-size:.85rem;line-height:1.6;margin-bottom:.5rem}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .opts button{background:#eef4ff;color:var(--ink);box-shadow:0 4px 0 var(--line);font-size:.85rem;padding:.55em .4em}
+  .opts button.right{background:var(--ok);color:#fff}
+  .fb{min-height:1.5em;font-size:.8rem;margin-top:.45rem;line-height:1.5}
+  .fb.bad{color:var(--bad)} .fb.ok{color:var(--ok)}
+  input[type=range]{width:100%;height:2.2rem;accent-color:var(--main)}
+  .angle{font-size:1.6rem;text-align:center;color:var(--main-d)}
+  table.trig{border-collapse:collapse;width:100%;font-size:.75rem;margin:.3rem 0 .6rem}
+  table.trig th,table.trig td{border:2px solid var(--line);padding:.15em .3em;text-align:center}
+  table.trig th{background:#eef4ff}
+  table.trig tr.hl td{background:#fff3c4}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+  .reveal{text-align:center}
+  .reveal .num{font-size:1.5rem;color:var(--main-d)}
+  .reveal .fact{font-size:.8rem;line-height:1.6;margin:.4rem 0;background:#f3f8ff;border-radius:14px;padding:.5em .7em;text-align:left}
+  .note{font-size:.65rem;opacity:.6;text-align:center;margin-top:.2rem}
+
+  .stars{font-size:2.4rem;letter-spacing:.2em;margin:.2rem 0}
+  table.rec{border-collapse:collapse;margin:.3rem auto;font-size:.85rem;width:100%}
+  table.rec th,table.rec td{border-bottom:2px dashed var(--line);padding:.3em .5em;text-align:center}
+  table.rec th{opacity:.7}
+  .row{display:flex;gap:.7rem;flex-wrap:wrap;justify-content:center}
+  @media (max-width:700px){html{font-size:19px}.lvrow{grid-template-columns:1fr 1fr}.lvtag{grid-column:1/3}}
+</style>
+</head>
+<body>
+
+<!-- 시작 -->
+<section id="start" class="screen on">
+  <h1>📐 부산 높이 탐정</h1>
+  <div class="sub">올려본각과 삼각비로 부산 명소의 진짜 높이를 재 보자!</div>
+  <div class="guide">
+    <div class="face"><svg viewBox="0 0 120 140" width="96" height="112" aria-label="관복을 입은 장영실">
+  <!-- 단령(관복) -->
+  <path d="M18,140 Q20,92 60,86 Q100,92 102,140 Z" fill="#2d4f8e"/>
+  <path d="M60,86 L46,104 L60,118 L74,104 Z" fill="#f4ece0"/>
+  <path d="M60,88 L48,100 L60,140" fill="none" stroke="#1d3566" stroke-width="3"/>
+  <!-- 흉배 -->
+  <rect x="44" y="112" width="32" height="24" rx="3" fill="#f2c94c" stroke="#b8860b" stroke-width="2"/>
+  <circle cx="60" cy="124" r="6" fill="none" stroke="#b8860b" stroke-width="2"/>
+  <path d="M54,124 L66,124 M60,118 L60,130" stroke="#b8860b" stroke-width="1.5"/>
+  <!-- 각대(허리띠) -->
+  <rect x="24" y="134" width="72" height="6" fill="#8b5a2b"/>
+  <!-- 얼굴 -->
+  <ellipse cx="60" cy="62" rx="24" ry="26" fill="#ffd9b0" stroke="#c98b5a" stroke-width="2"/>
+  <ellipse cx="50" cy="60" rx="3" ry="3.5" fill="#3a2a1a"/>
+  <ellipse cx="70" cy="60" rx="3" ry="3.5" fill="#3a2a1a"/>
+  <path d="M44,52 Q50,48 55,52 M65,52 Q70,48 76,52" stroke="#3a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="45" cy="70" rx="4" ry="2.5" fill="#f7a8a0" opacity=".7"/>
+  <ellipse cx="75" cy="70" rx="4" ry="2.5" fill="#f7a8a0" opacity=".7"/>
+  <!-- 수염 -->
+  <path d="M52,76 Q60,82 68,76" stroke="#3a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M56,84 Q60,96 64,84 Z" fill="#3a2a1a"/>
+  <!-- 사모(관모) -->
+  <path d="M36,44 Q36,24 60,22 Q84,24 84,44 Z" fill="#1c1c1c"/>
+  <path d="M46,30 Q60,10 74,30 Z" fill="#1c1c1c"/>
+  <ellipse cx="24" cy="36" rx="14" ry="6" fill="#1c1c1c" transform="rotate(-12 24 36)"/>
+  <ellipse cx="96" cy="36" rx="14" ry="6" fill="#1c1c1c" transform="rotate(12 96 36)"/>
+  <rect x="36" y="40" width="48" height="5" fill="#333"/>
+</svg></div>
+    <div>나는 <b>동래 출신 과학자 장영실</b>이오. 하늘의 별도 각도로 재어 기록했지.
+    오늘은 그대와 함께 <b>각도와 거리만으로</b> 부산 명소의 높이를 재어 보겠소. 계산한 높이가 실제 높이와 맞는지 확인해 보시오!</div>
+  </div>
+  <div class="card">
+    <h2>① 이름</h2>
+    <input type="text" id="name" maxlength="12" placeholder="이름을 입력하세요">
+  </div>
+  <div class="card">
+    <h2>② 단계</h2>
+    <div class="choices" id="levelBox">
+      <button class="choice sel" data-lv="0">전체 탐사 (6곳)</button>
+      <button class="choice" data-lv="1">1단계 · 특수각</button>
+      <button class="choice" data-lv="2">2단계 · 삼각비 표</button>
+      <button class="choice" data-lv="3">3단계 · 알맞은 삼각비 고르기</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>③ 탐사 장소</h2>
+    <div class="map" id="map"></div>
+  </div>
+  <button class="big" id="startBtn">탐사 시작</button>
+</section>
+
+<!-- 게임 -->
+<section id="game" class="screen">
+  <div class="top">
+    <div class="badge" id="where"></div>
+    <div class="badge">⏱ <span id="time">0:00</span></div>
+    <div class="badge">❌ 실수 <span id="miss">0</span></div>
+    <div class="badge">📍 <span id="prog"></span></div>
+    <button class="badge" id="quitBtn" style="cursor:pointer">그만하기</button>
+  </div>
+  <div class="wrap">
+    <div class="scene">
+      <svg id="svg" viewBox="0 0 800 430"></svg>
+      <div class="note">※ 그림은 실제 비율과 다르며, 눈높이는 생각하지 않아요.</div>
+    </div>
+    <div class="panel">
+      <div class="steps"><span id="s1">① 각도 재기</span><span id="s2">② 식 세우기</span><span id="s3">③ 계산하기</span></div>
+      <div class="box" id="stepBox"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 결과 -->
+<section id="result" class="screen">
+  <h1>🏅 탐사 완료!</h1>
+  <div class="stars" id="stars"></div>
+  <div class="guide"><div class="face"><svg viewBox="0 0 120 140" width="96" height="112" aria-label="관복을 입은 장영실">
+  <!-- 단령(관복) -->
+  <path d="M18,140 Q20,92 60,86 Q100,92 102,140 Z" fill="#2d4f8e"/>
+  <path d="M60,86 L46,104 L60,118 L74,104 Z" fill="#f4ece0"/>
+  <path d="M60,88 L48,100 L60,140" fill="none" stroke="#1d3566" stroke-width="3"/>
+  <!-- 흉배 -->
+  <rect x="44" y="112" width="32" height="24" rx="3" fill="#f2c94c" stroke="#b8860b" stroke-width="2"/>
+  <circle cx="60" cy="124" r="6" fill="none" stroke="#b8860b" stroke-width="2"/>
+  <path d="M54,124 L66,124 M60,118 L60,130" stroke="#b8860b" stroke-width="1.5"/>
+  <!-- 각대(허리띠) -->
+  <rect x="24" y="134" width="72" height="6" fill="#8b5a2b"/>
+  <!-- 얼굴 -->
+  <ellipse cx="60" cy="62" rx="24" ry="26" fill="#ffd9b0" stroke="#c98b5a" stroke-width="2"/>
+  <ellipse cx="50" cy="60" rx="3" ry="3.5" fill="#3a2a1a"/>
+  <ellipse cx="70" cy="60" rx="3" ry="3.5" fill="#3a2a1a"/>
+  <path d="M44,52 Q50,48 55,52 M65,52 Q70,48 76,52" stroke="#3a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="45" cy="70" rx="4" ry="2.5" fill="#f7a8a0" opacity=".7"/>
+  <ellipse cx="75" cy="70" rx="4" ry="2.5" fill="#f7a8a0" opacity=".7"/>
+  <!-- 수염 -->
+  <path d="M52,76 Q60,82 68,76" stroke="#3a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M56,84 Q60,96 64,84 Z" fill="#3a2a1a"/>
+  <!-- 사모(관모) -->
+  <path d="M36,44 Q36,24 60,22 Q84,24 84,44 Z" fill="#1c1c1c"/>
+  <path d="M46,30 Q60,10 74,30 Z" fill="#1c1c1c"/>
+  <ellipse cx="24" cy="36" rx="14" ry="6" fill="#1c1c1c" transform="rotate(-12 24 36)"/>
+  <ellipse cx="96" cy="36" rx="14" ry="6" fill="#1c1c1c" transform="rotate(12 96 36)"/>
+  <rect x="36" y="40" width="48" height="5" fill="#333"/>
+</svg></div><div id="byeMsg"></div></div>
+  <div class="card">
+    <div class="sub" id="rInfo" style="margin-bottom:.4rem"></div>
+    <table class="rec" id="rTable"></table>
+    <div class="sub" style="margin-top:.6rem">활동지에 기록을 적어 보세요 ✏️</div>
+  </div>
+  <div class="row">
+    <button class="big gray" id="againBtn">다시 하기</button>
+    <button class="big" id="homeBtn">처음으로</button>
+  </div>
+</section>
+
+<script>
+/* ===== 장소 데이터 (실제 높이) =====
+   ratio: 높이를 구할 때 쓰는 삼각비 / given: 'base'(밑변=거리) 또는 'hyp'(빗변=레이저 거리) */
+const SPOTS = [
+  {lv:1, name:'송상현공 동상', place:'부산진구 송상현광장', icon:'⚔️', shape:'statue', real:4.5,
+   angle:30, given:'base', d:7.8, ratio:'tan',
+   fact:'1978년에 세운 높이 4.5m의 동상이에요. 임진왜란 때 동래성을 지키다 순절한 동래부사 송상현을 기려요.'},
+  {lv:1, name:'해수관음대불', place:'기장군 해동용궁사', icon:'🪷', shape:'buddha', real:10,
+   angle:60, given:'base', d:5.8, ratio:'tan',
+   fact:'바다와 맞닿은 해동용궁사에 있는, 돌 하나로 만든 높이 10m의 불상이에요.'},
+  {lv:2, name:'광안대교 주탑', place:'수영구 광안리 앞바다', icon:'🌉', shape:'bridge', real:105,
+   angle:40, given:'base', d:125, ratio:'tan',
+   fact:'광안대교는 2003년에 정식 개통한 현수교예요. 주탑의 높이는 105m로 아파트 약 48층 높이예요.'},
+  {lv:2, name:'부산타워', place:'중구 용두산공원', icon:'🗼', shape:'tower', real:120,
+   angle:35, given:'base', d:171, ratio:'tan',
+   fact:'1973년, 해발 69m 용두산공원 정상에 세운 120m 타워예요. 바다에서 보면 꼭대기는 해발 약 189m!'},
+  {lv:3, name:'부산국제금융센터(BIFC)', place:'남구 문현금융단지', icon:'🏢', shape:'bifc', real:289,
+   angle:35, given:'hyp', d:504, ratio:'sin',
+   fact:'2014년에 준공한 지상 63층, 높이 289m의 건물이에요. 서울 63빌딩보다 약 40m 더 높아요.'},
+  {lv:3, name:'금정산 고당봉', place:'금정구 금정산', icon:'⛰️', shape:'mountain', real:801.5,
+   angle:20, given:'base', d:2200, ratio:'tan',
+   fact:'금정산 고당봉은 해발 801.5m로 부산에서 가장 높은 봉우리예요.'}
+];
+
+/* 삼각비 값 */
+const SPECIAL = {30:{sin:'0.5',cos:'0.87',tan:'0.58',sinE:'1/2',cosE:'√3/2',tanE:'√3/3'},
+                 45:{sin:'0.71',cos:'0.71',tan:'1',sinE:'√2/2',cosE:'√2/2',tanE:'1'},
+                 60:{sin:'0.87',cos:'0.5',tan:'1.73',sinE:'√3/2',cosE:'1/2',tanE:'√3'}};
+const r4 = x => Math.round(x*10000)/10000;
+function trig(a){
+  if(SPECIAL[a]) return {sin:+SPECIAL[a].sin, cos:+SPECIAL[a].cos, tan:+SPECIAL[a].tan};
+  const t=a*Math.PI/180; return {sin:r4(Math.sin(t)), cos:r4(Math.cos(t)), tan:r4(Math.tan(t))};
+}
+const fmt = x => (Math.round(x*10)/10).toLocaleString('ko-KR',{maximumFractionDigits:1});
+const $ = id => document.getElementById(id);
+
+/* ===== 상태 ===== */
+let set=0, list=[], idx=0, step=1, miss=0, t0=0, timer=null, records=[], curMiss=0;
+
+/* 시작 화면 */
+const LV_INFO={1:['특수각','#5aa9e6'],2:['삼각비 표','#3c7fd0'],3:['알맞은 삼각비 고르기','#2a5aa8']};
+function drawMap(){
+  $('map').innerHTML=[1,2,3].map(lv=>{
+    const dim = set&&lv!==set ? 'opacity:.35' : '';
+    return `<div class="lvrow" style="${dim}">
+      <div class="lvtag" style="background:${LV_INFO[lv][1]}">${lv}단계<small>${LV_INFO[lv][0]}</small></div>
+      ${SPOTS.filter(s=>s.lv===lv).map(s=>`<div class="spot"><div class="ic">${s.icon}</div><div>${s.name}</div><div class="lv">${s.place}</div></div>`).join('')}
+    </div>`;}).join('');
+}
+drawMap();
+$('levelBox').onclick=e=>{ if(e.target.dataset.lv===undefined) return; set=+e.target.dataset.lv;
+  [...$('levelBox').children].forEach(c=>c.classList.toggle('sel',c===e.target)); drawMap(); };
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); window.scrollTo(0,0); }
+
+/* ===== 그림 ===== */
+const X0=80, BASE=380;
+let G={};
+function geometry(s){
+  const t=Math.tan(s.angle*Math.PI/180);
+  const D=Math.min(560, 300/t);
+  return {D, H:D*t, tx:X0+D, ty:BASE-D*t};
+}
+function shapeSVG(s,x,top,H){
+  const b=BASE;
+  switch(s.shape){
+    case 'statue': return `
+      <rect x="${x-26}" y="${b-H*0.45}" width="52" height="${H*0.45}" fill="#b9a68a" stroke="#6b5a40" stroke-width="3"/>
+      <path d="M${x-16},${b-H*0.45} L${x-10},${b-H*0.82} L${x+10},${b-H*0.82} L${x+16},${b-H*0.45} Z" fill="#5f7d6a" stroke="#2f4a3a" stroke-width="3"/>
+      <circle cx="${x}" cy="${b-H*0.9}" r="${H*0.08}" fill="#5f7d6a" stroke="#2f4a3a" stroke-width="3"/>
+      <rect x="${x-14}" y="${top}" width="28" height="${H*0.04}" fill="#2f4a3a"/>`;
+    case 'buddha': return `
+      <rect x="${x-40}" y="${b-H*0.14}" width="80" height="${H*0.14}" fill="#c9c2b4" stroke="#776f5f" stroke-width="3"/>
+      <ellipse cx="${x}" cy="${b-H*0.45}" rx="${H*0.16}" ry="${H*0.32}" fill="#e3ddd0" stroke="#776f5f" stroke-width="3"/>
+      <circle cx="${x}" cy="${b-H*0.86}" r="${H*0.1}" fill="#e3ddd0" stroke="#776f5f" stroke-width="3"/>
+      <circle cx="${x}" cy="${top+H*0.03}" r="${H*0.03}" fill="#776f5f"/>`;
+    case 'bridge': return `
+      <rect x="${X0-40}" y="${b}" width="760" height="40" fill="#bfe0ff"/>
+      <path d="M${x-30},${b} L${x},${top} L${x+30},${b}" fill="none" stroke="#7a8aa0" stroke-width="9"/>
+      <line x1="${x-24}" y1="${b-H*0.35}" x2="${x+24}" y2="${b-H*0.35}" stroke="#7a8aa0" stroke-width="7"/>
+      <path d="M${x},${top+6} Q${x-140},${b-H*0.25} ${x-300},${b-H*0.3}" fill="none" stroke="#99a8bb" stroke-width="3"/>
+      <path d="M${x},${top+6} Q${x+70},${b-H*0.4} ${x+130},${b-H*0.45}" fill="none" stroke="#99a8bb" stroke-width="3"/>
+      <rect x="${x-330}" y="${b-H*0.3}" width="${470}" height="8" fill="#6b7a90"/>`;
+    case 'tower': return `
+      <path d="M${x-50},${b} Q${x},${b-30} ${x+50},${b} Z" fill="#7fbf7f"/>
+      <rect x="${x-9}" y="${b-H*0.78}" width="18" height="${H*0.78}" fill="#f2f2f2" stroke="#8a8f99" stroke-width="3"/>
+      <rect x="${x-26}" y="${b-H*0.86}" width="52" height="${H*0.08}" rx="8" fill="#9fc3e8" stroke="#5e7ea8" stroke-width="3"/>
+      <line x1="${x}" y1="${b-H*0.86}" x2="${x}" y2="${top}" stroke="#8a8f99" stroke-width="5"/>`;
+    case 'bifc': return `
+      <path d="M${x-34},${b} L${x-34},${top+H*0.06} L${x},${top} L${x+34},${top+H*0.06} L${x+34},${b} Z" fill="#9cc7ee" stroke="#4b6f96" stroke-width="3"/>
+      ${Array.from({length:10},(_,i)=>`<line x1="${x-34}" y1="${b-H*(i+1)*0.09}" x2="${x+34}" y2="${b-H*(i+1)*0.09}" stroke="#6f94bb" stroke-width="2"/>`).join('')}`;
+    case 'mountain': return `
+      <path d="M${x-260},${b} L${x-90},${b-H*0.55} L${x-40},${b-H*0.7} L${x},${top} L${x+60},${b-H*0.75} L${x+150},${b-H*0.4} L${x+240},${b} Z" fill="#8cc48c" stroke="#4e8a4e" stroke-width="3"/>
+      <path d="M${x-20},${top+H*0.12} L${x},${top} L${x+18},${top+H*0.1}" fill="none" stroke="#fff" stroke-width="5"/>`;
+  }
+}
+function drawScene(curAngle, done){
+  const s=list[idx]; G=geometry(s);
+  const {D,H,tx,ty}=G;
+  let svg=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe7ff"/><stop offset="1" stop-color="#f4faff"/></linearGradient></defs>
+    <rect width="800" height="430" fill="url(#sky)"/>
+    <rect x="0" y="${BASE}" width="800" height="50" fill="#e8dcc2"/>`;
+  svg+=shapeSVG(s,tx,ty,H);
+  // 주어진 거리
+  if(s.given==='base'){
+    svg+=`<line x1="${X0}" y1="${BASE+14}" x2="${tx}" y2="${BASE+14}" stroke="#d2691e" stroke-width="4" marker-end=""/>
+      <line x1="${X0}" y1="${BASE+6}" x2="${X0}" y2="${BASE+22}" stroke="#d2691e" stroke-width="4"/>
+      <line x1="${tx}" y1="${BASE+6}" x2="${tx}" y2="${BASE+22}" stroke="#d2691e" stroke-width="4"/>
+      <text x="${(X0+tx)/2}" y="${BASE+42}" text-anchor="middle" font-size="24" fill="#b5540f" font-family="Jua">거리 ${s.d.toLocaleString()} m</text>`;
+  }
+  // 시선
+  const a=curAngle*Math.PI/180, L=(done?Math.hypot(D,H):Math.min(760, Math.hypot(D,H)*1.15));
+  const ex=X0+L*Math.cos(a), ey=BASE-L*Math.sin(a);
+  const aim = curAngle===s.angle;
+  svg+=`<line x1="${X0}" y1="${BASE}" x2="${ex}" y2="${ey}" stroke="${aim?'#2fa36b':'#e05555'}" stroke-width="4" stroke-dasharray="${aim?'0':'10 8'}"/>`;
+  if(s.given==='hyp' && (step>1||aim)){
+    svg+=`<text x="${(X0+tx)/2-30}" y="${(BASE+ty)/2-14}" font-size="24" fill="#b5540f" font-family="Jua" transform="rotate(${-s.angle} ${(X0+tx)/2-30} ${(BASE+ty)/2-14})">레이저 거리 ${s.d} m</text>`;
+  } else if(s.given==='hyp'){
+    svg+=`<text x="${X0+10}" y="${BASE-150}" font-size="20" fill="#b5540f" font-family="Jua">레이저로 꼭대기까지 ${s.d} m</text>`;
+  }
+  // 각도 호
+  svg+=`<path d="M${X0+60},${BASE} A60,60 0 0 0 ${X0+60*Math.cos(a)},${BASE-60*Math.sin(a)}" fill="none" stroke="#2f7de1" stroke-width="4"/>
+    <text x="${X0+70}" y="${BASE-14}" font-size="24" fill="#1f5fb3" font-family="Jua">${curAngle}°</text>`;
+  // 높이 표시
+  if(step>1){
+    svg+=`<line x1="${tx+50}" y1="${BASE}" x2="${tx+50}" y2="${ty}" stroke="#7b4bd6" stroke-width="4" stroke-dasharray="6 6"/>
+      <text x="${tx+60}" y="${(BASE+ty)/2}" font-size="28" fill="#7b4bd6" font-family="Jua">h</text>`;
+  }
+  if(done){
+    svg+=`<g class="flag"><line x1="${tx}" y1="${ty}" x2="${tx}" y2="${ty-46}" stroke="#333" stroke-width="3"/>
+      <path d="M${tx},${ty-46} L${tx+40},${ty-36} L${tx},${ty-26} Z" fill="#f4b400"/></g>`;
+  }
+  // 관찰자
+  svg+=`<circle cx="${X0-6}" cy="${BASE-48}" r="11" fill="#ffcf9e" stroke="#7a4b22" stroke-width="3"/>
+    <line x1="${X0-6}" y1="${BASE-37}" x2="${X0-6}" y2="${BASE-12}" stroke="#2f7de1" stroke-width="7"/>
+    <line x1="${X0-6}" y1="${BASE-12}" x2="${X0-14}" y2="${BASE}" stroke="#23324a" stroke-width="5"/>
+    <line x1="${X0-6}" y1="${BASE-12}" x2="${X0+2}" y2="${BASE}" stroke="#23324a" stroke-width="5"/>
+    <circle cx="${X0}" cy="${BASE}" r="6" fill="#e05555"/>`;
+  $('svg').innerHTML=svg;
+}
+
+/* ===== 단계 ===== */
+function setSteps(){ [1,2,3].forEach(i=>{ const el=$('s'+i); el.className = i<step?'done':(i===step?'on':''); }); }
+function wrong(el,msg){ miss++; curMiss++; $('miss').textContent=miss; const f=$('fb'); f.className='fb bad'; f.textContent=msg;
+  if(el){ el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } }
+
+function step1(){
+  step=1; setSteps(); const s=list[idx];
+  $('stepBox').innerHTML=`<h3>① 올려본각 재기</h3>
+    <div class="q">막대를 움직여 빨간 시선이 <b>${s.name}의 꼭대기</b>에 딱 닿게 하세요.</div>
+    <div class="angle" id="angRead">10°</div>
+    <input type="range" id="ang" min="0" max="80" step="1" value="10">
+    <div class="fb" id="fb">시선이 꼭대기에 닿으면 초록색으로 바뀌어요.</div>`;
+  const r=$('ang');
+  const upd=()=>{ const v=+r.value; $('angRead').textContent=v+'°'; drawScene(v,false);
+    if(v===s.angle){ const f=$('fb'); f.className='fb ok'; f.textContent=`조준 완료! 올려본각은 ${s.angle}°예요.`;
+      r.disabled=true; setTimeout(step2,900);} };
+  r.oninput=upd; upd();
+}
+
+function exprOptions(s){
+  const g = s.given==='base' ? `${s.d.toLocaleString()} × ` : `${s.d} × `;
+  const all=[
+    {t:`h = ${g}sin ${s.angle}°`, k:'sin'},
+    {t:`h = ${g}cos ${s.angle}°`, k:'cos'},
+    {t:`h = ${g}tan ${s.angle}°`, k:'tan'},
+    {t:`h = ${s.d.toLocaleString()} ÷ ${s.ratio} ${s.angle}°`, k:'div'}
+  ];
+  return all;
+}
+function step2(){
+  step=2; setSteps(); const s=list[idx]; drawScene(s.angle,false);
+  const known = s.given==='base' ? `밑변(거리) ${s.d.toLocaleString()} m` : `빗변(레이저 거리) ${s.d} m`;
+  $('stepBox').innerHTML=`<h3>② 식 세우기</h3>
+    <div class="q">알고 있는 것: <b>${known}</b>, 각 <b>${s.angle}°</b><br>구하는 것: 높이 <b>h</b> (각의 대변)<br>높이 h를 구하는 식은?</div>
+    <div class="opts" id="opts"></div><div class="fb" id="fb"></div>`;
+  const opts=exprOptions(s);
+  opts.forEach(o=>{ const b=document.createElement('button'); b.textContent=o.t;
+    b.onclick=()=>{ if(o.k===s.ratio){ b.classList.add('right'); $('fb').className='fb ok';
+        $('fb').textContent = s.ratio==='tan' ? '맞아요! (높이) ÷ (밑변) = tan 이니까 높이 = 밑변 × tan' : '맞아요! (높이) ÷ (빗변) = sin 이니까 높이 = 빗변 × sin';
+        setTimeout(step3,1100);
+      } else wrong(b, s.given==='base' ? '힌트: 높이(대변)와 밑변의 비는 tan이에요.' : '힌트: 높이(대변)와 빗변의 비는 sin이에요.'); };
+    $('opts').appendChild(b); });
+}
+
+function tableHTML(s){
+  if(s.lv===1){
+    return `<table class="trig"><tr><th>A</th><th>sin A</th><th>cos A</th><th>tan A</th></tr>
+      ${[30,45,60].map(a=>`<tr class="${a===s.angle?'hl':''}"><td>${a}°</td><td>${SPECIAL[a].sinE} ≈ ${SPECIAL[a].sin}</td><td>${SPECIAL[a].cosE} ≈ ${SPECIAL[a].cos}</td><td>${SPECIAL[a].tanE} ≈ ${SPECIAL[a].tan}</td></tr>`).join('')}</table>`;
+  }
+  const rows=[]; for(let a=s.angle-2;a<=s.angle+2;a++) rows.push(a);
+  return `<table class="trig"><tr><th>각도</th><th>sin</th><th>cos</th><th>tan</th></tr>
+    ${rows.map(a=>{const v=trig(a); return `<tr><td>${a}°</td><td>${v.sin.toFixed(4)}</td><td>${v.cos.toFixed(4)}</td><td>${v.tan.toFixed(4)}</td></tr>`;}).join('')}</table>`;
+}
+function step3(){
+  step=3; setSteps(); const s=list[idx]; drawScene(s.angle,false);
+  const v=trig(s.angle);
+  const ans=s.d*v[s.ratio];
+  const cands=[ans, s.d*v[s.ratio==='sin'?'cos':'sin'], s.d*v[s.ratio==='tan'?'cos':'tan'], s.d/v[s.ratio]];
+  const uniq=[]; cands.forEach(c=>{ if(!uniq.some(u=>fmt(u)===fmt(c))) uniq.push(c); });
+  const opts=uniq.sort(()=>Math.random()-.5);
+  $('stepBox').innerHTML=`<h3>③ 계산하기</h3>
+    <div class="q">${s.lv===1?'특수각의 삼각비':'삼각비 표'}에서 값을 찾아 계산하세요.<br><b>h = ${s.d.toLocaleString()} × ${s.ratio} ${s.angle}°</b></div>
+    ${tableHTML(s)}
+    <div class="opts" id="opts"></div><div class="fb" id="fb"></div>`;
+  opts.forEach(o=>{ const b=document.createElement('button'); b.textContent=`약 ${fmt(o)} m`;
+    b.onclick=()=>{ if(fmt(o)===fmt(ans)){ b.classList.add('right'); setTimeout(()=>reveal(ans),700); }
+      else wrong(b, `힌트: 표에서 ${s.angle}° 줄의 ${s.ratio} 값 (${s.lv===1?SPECIAL[s.angle][s.ratio]:v[s.ratio].toFixed(4)})을 ${s.d.toLocaleString()}에 곱해 보세요.`); };
+    $('opts').appendChild(b); });
+}
+
+function reveal(ans){
+  const s=list[idx]; step=4; setSteps(); drawScene(s.angle,true);
+  const diff=Math.abs(ans-s.real);
+  records.push({name:s.name, icon:s.icon, calc:ans, real:s.real, miss:curMiss});
+  $('stepBox').innerHTML=`<div class="reveal">
+    <div>계산한 높이 <span class="num">약 ${fmt(ans)} m</span></div>
+    <div>실제 높이 <span class="num">${s.real} m</span> ${diff<1?'🎯 딱 맞았어요!':'👍 거의 같아요!'}</div>
+    <div class="fact">📌 ${s.place}<br>${s.fact}</div>
+    <button class="big" id="nextBtn">${idx<list.length-1?'다음 장소로 ▶':'탐사 결과 보기'}</button></div>`;
+  $('nextBtn').onclick=()=>{ idx++; if(idx<list.length) loadSpot(); else finish(); };
+}
+
+function loadSpot(){
+  const s=list[idx]; curMiss=0;
+  $('where').textContent=`${s.lv}단계 · ${s.icon} ${s.name}`;
+  $('prog').textContent=`${idx+1} / ${list.length}`;
+  step1();
+}
+const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+
+function startGame(){
+  list = SPOTS.filter(s=>!set||s.lv===set);
+  idx=0; miss=0; records=[]; $('miss').textContent=0;
+  show('game'); loadSpot();
+  t0=Date.now(); clearInterval(timer); timer=setInterval(()=>$('time').textContent=mmss(Date.now()-t0),500);
+  $('time').textContent='0:00';
+}
+function finish(){
+  clearInterval(timer);
+  const star = miss===0?3:(miss<=list.length?2:1);
+  $('stars').textContent='⭐'.repeat(star)+'☆'.repeat(3-star);
+  const nm=$('name').value.trim()||'탐정';
+  $('byeMsg').innerHTML=`훌륭하오, <b>${nm}</b>! 각도와 거리만 알면 오르지 않고도 높이를 잴 수 있다는 것, 이제 알겠지요? 이것이 바로 <b>삼각비</b>의 힘이오.`;
+  $('rInfo').textContent=`${nm} · 걸린 시간 ${mmss(Date.now()-t0)} · 실수 ${miss}번`;
+  $('rTable').innerHTML=`<tr><th>장소</th><th>계산한 높이</th><th>실제 높이</th><th>실수</th></tr>`+
+    records.map(r=>`<tr><td>${r.icon} ${r.name}</td><td>약 ${fmt(r.calc)} m</td><td>${r.real} m</td><td>${r.miss}</td></tr>`).join('');
+  show('result');
+}
+$('startBtn').onclick=()=>{ if(!$('name').value.trim()){ $('name').focus(); $('name').placeholder='이름을 먼저 입력해 주세요!'; return; } startGame(); };
+$('quitBtn').onclick=()=>{ clearInterval(timer); if(records.length) finish(); else show('start'); };
+$('againBtn').onclick=startGame;
+$('homeBtn').onclick=()=>show('start');
+</script>
+</body>
+</html>
